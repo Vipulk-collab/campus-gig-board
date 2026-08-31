@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TaskStatus {
+  open
+  assigned
+  in_progress
+  completed
+  cancelled
+}
+
+enum TaskCategory {
+  TUTORING
+  DELIVERY
+  DESIGN
+  CODING
+  WRITING
+  EVENT_HELP
+  OTHER
+}
+
+enum AppStatus {
+  pending
+  accepted
+  rejected
+  withdrawn
+}
+
+model User {
+  id              Int      @id @default(autoincrement())
+  name            String
+  email           String   @unique
+  passwordHash    String
+  bio             String?
+  skills          String[]
+  avgRating       Decimal  @default(0)
+  totalReviews    Int      @default(0)
+  activeGigsCount Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  ownedTasks      Task[]         @relation("TaskOwner")
+  assignedTasks   Task[]         @relation("TaskAssignee")
+  applications    Application[]
+  reviewsGiven    Review[]       @relation("Reviewer")
+  reviewsReceived Review[]       @relation("Reviewee")
+  notifications   Notification[]
+}
+
+model Task {
+  id          Int          @id @default(autoincrement())
+  ownerId     Int
+  title       String
+  description String
+  category    TaskCategory
+  reward      Decimal
+  deadline    DateTime
+  location    String
+  status      TaskStatus   @default(open)
+  assignedTo  Int?
+  flagged     Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+
+  owner         User           @relation("TaskOwner", fields: [ownerId], references: [id])
+  assignee      User?          @relation("TaskAssignee", fields: [assignedTo], references: [id])
+  applications  Application[]
+  reviews       Review[]
+  notifications Notification[]
+
+  @@index([status, category])
+}
+
+model Application {
+  id          Int       @id @default(autoincrement())
+  taskId      Int
+  applicantId Int
+  message     String?
+  status      AppStatus @default(pending)
+  appliedAt   DateTime  @default(now())
+
+  task      Task @relation(fields: [taskId], references: [id])
+  applicant User @relation(fields: [applicantId], references: [id])
+
+  @@unique([taskId, applicantId])
+}
+
+model Review {
+  id         Int      @id @default(autoincrement())
+  taskId     Int
+  reviewerId Int
+  revieweeId Int
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  task     Task @relation(fields: [taskId], references: [id])
+  reviewer User @relation("Reviewer", fields: [reviewerId], references: [id])
+  reviewee User @relation("Reviewee", fields: [revieweeId], references: [id])
+
+  @@unique([taskId, reviewerId])
+}
+
+model Notification {
+  id            Int      @id @default(autoincrement())
+  userId        Int
+  type          String
+  message       String
+  relatedTaskId Int?
+  isRead        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  user        User  @relation(fields: [userId], references: [id])
+  relatedTask Task? @relation(fields: [relatedTaskId], references: [id])
+}
