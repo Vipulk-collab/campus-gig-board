@@ -31,16 +31,14 @@ router.delete(
     "/:id",
     verifyToken,
     checkTaskOwnership,
-    deleteTask,
-    updateTask
+    deleteTask
 );
 
 router.put(
     "/:id",
     verifyToken,
     checkTaskOwnership,
-    updateTask,
-    deleteTask
+    updateTask
 );
 
 module.exports = router;
