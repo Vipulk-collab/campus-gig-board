@@ -5,10 +5,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
-import { saveToken } from "@/lib/auth";
+import { useAuth } from "@/components/AuthProvider";
+import type { User } from "@/lib/types";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { signIn } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -21,14 +23,18 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const result = await apiFetch("/api/auth/login", {
+      const result = await apiFetch<{ token: string; user: User }>("/api/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
 
-      saveToken(result.data.token);
+      signIn(result.data.token, result.data.user);
 
-      router.push("/");
+      const next = new URLSearchParams(window.location.search).get("next");
+      const safeNext = next?.startsWith("/") && !next.startsWith("//") && !next.includes("\\")
+        ? next
+        : "/";
+      router.push(safeNext);
       router.refresh();
     } catch (err) {
       setError(
@@ -43,34 +49,36 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center p-6">
       <form
         onSubmit={handleLogin}
-        className="w-full max-w-md space-y-5 rounded-xl border p-8 shadow-sm"
+        className="form-card"
       >
-        <h1 className="text-3xl font-bold">Welcome Back</h1>
+        <h1 className="form-title">Welcome Back</h1>
 
-        <p className="text-gray-500">
+        <p className="form-intro">
           Login to your Campus Gig Board account.
         </p>
 
-        <div>
-          <label className="mb-2 block">Email</label>
+        <div className="form-field">
+          <label htmlFor="email">Email</label>
           <input
+            id="email"
             type="email"
             required
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border p-3"
             placeholder="Enter your email"
           />
         </div>
 
-        <div>
-          <label className="mb-2 block">Password</label>
+        <div className="form-field">
+          <label htmlFor="password">Password</label>
           <input
+            id="password"
             type="password"
             required
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border p-3"
             placeholder="Enter your password"
           />
         </div>
@@ -82,14 +90,14 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-black p-3 text-white disabled:opacity-50"
+          className="primary-button"
         >
           {loading ? "Logging in..." : "Login"}
         </button>
 
-        <p className="text-center text-sm">
+        <p className="form-footer">
           Don&apos;t have an account?{" "}
-          <Link href="/register" className="font-semibold underline">
+          <Link href="/register">
             Register
           </Link>
         </p>

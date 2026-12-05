@@ -1,5 +1,16 @@
 
+const fs = require("node:fs");
+const path = require("node:path");
+
 require("dotenv").config();
+
+const neonDevelopmentEnvPath = path.join(__dirname, ".env.neon-development");
+if (fs.existsSync(neonDevelopmentEnvPath)) {
+  require("dotenv").config({
+    path: neonDevelopmentEnvPath,
+    override: true,
+  });
+}
 
 const app = require("./src/app");
 const prisma = require("./src/utils/prisma");

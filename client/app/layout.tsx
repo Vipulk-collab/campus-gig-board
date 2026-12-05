@@ -1,4 +1,5 @@
 import Navbar from "@/components/Navbar";
+import { AuthProvider } from "@/components/AuthProvider";
 import type { Metadata } from "next";
 import "./globals.css";
 
@@ -15,9 +16,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <Navbar />
-
-        {children}
+        <AuthProvider>
+          <Navbar />
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );

@@ -1,20 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { apiFetch } from "@/lib/api";
+import type { Task } from "@/lib/types";
 
-type Task = {
-  id: number;
-  title: string;
-  description: string;
-  category: string;
-  reward: number | string;
-  deadline: string;
-  location: string;
-  status: string;
-};
-
-const categories = ["All gigs", "TUTORING", "DESIGN", "CODING", "WRITING", "EVENT_HELP", "DELIVERY"];
+const categories = ["All gigs", "TUTORING", "DESIGN", "CODING", "WRITING", "EVENT_HELP", "DELIVERY", "OTHER"];
 
 function formatCategory(category: string) {
   return category.replaceAll("_", " ").toLowerCase().replace(/^./, (letter) => letter.toUpperCase());
@@ -35,10 +26,10 @@ export default function Home() {
   useEffect(() => {
     async function loadTasks() {
       try {
-        const result = await apiFetch("/api/tasks");
-        setTasks(result.data || []);
-      } catch {
-        setError("Failed to load gigs");
+        const result = await apiFetch<Task[]>("/api/tasks?status=open");
+        setTasks(result.data);
+      } catch (requestError) {
+        setError(requestError instanceof Error ? requestError.message : "Failed to load gigs");
       } finally {
         setLoading(false);
       }
@@ -112,7 +103,7 @@ export default function Home() {
               <h3>{task.title}</h3>
               <p className="gig-description">{task.description}</p>
               <div className="gig-details"><span><span className="detail-symbol">₹</span>{task.reward}</span><span><span className="detail-symbol">⌖</span>{task.location}</span><span><span className="detail-symbol">◷</span>{formatDeadline(task.deadline)}</span></div>
-              <button className="view-button">View gig <span aria-hidden="true">↗</span></button>
+              <Link className="view-button" href={`/gigs/${task.id}`}>View gig <span aria-hidden="true">↗</span></Link>
             </article>
           ))}
         </div>
